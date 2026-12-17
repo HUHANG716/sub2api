@@ -65,8 +65,10 @@ func TestMCPToolCallsConsumeGlobalBudgetOnce(t *testing.T) {
 		status     int
 	}{
 		{service.RoleUser, "user_get_api_key", map[string]any{"id": 9}, http.StatusOK},
-		// The compliance response proves the request passed the admin limiter.
-		{service.RoleAdmin, "admin_get_dashboard", map[string]any{}, http.StatusLocked},
+		// An invalid date reaches the real admin handler after the limiter without requiring a database.
+		{service.RoleAdmin, "admin_list_usage", map[string]any{
+			"query": map[string]any{"start_date": "2026-99-99"},
+		}, http.StatusBadRequest},
 	} {
 		t.Run(tc.role, func(t *testing.T) {
 			endpoint, token, mr := newMCPRateLimitEndpoint(t, tc.role, 2)

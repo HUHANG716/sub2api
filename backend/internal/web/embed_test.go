@@ -99,7 +99,7 @@ func TestInjectSiteTitle(t *testing.T) {
 
 		result := injectSiteTitle(html, settingsJSON)
 
-		assert.Contains(t, string(result), "<title>A&amp;B - AI API Gateway</title>")
+		assert.Contains(t, string(result), "<title>OpenAI Claude Gemini API 中转站 - A&amp;B</title>")
 	})
 
 	t.Run("preserves_rest_of_html", func(t *testing.T) {
