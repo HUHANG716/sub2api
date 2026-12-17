@@ -1,0 +1,8 @@
+{
+  "migration": "246_enable_gemini_image_generation_groups.sql",
+  "phase": "review",
+  "reason": "Preserve pre-upgrade image generation behavior as Gemini and Antigravity start honoring the existing group gate.",
+  "risk": "The update enables all disabled image flags on Gemini and Antigravity groups. Existing manual restrictions can lose their intended effect.",
+  "mitigation": "Export the affected group IDs and original flags first. Schedule for low traffic and reconcile intended restrictions before reopening access. Use the saved IDs to restore flags if needed.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

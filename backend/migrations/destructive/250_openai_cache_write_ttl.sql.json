@@ -1,0 +1,8 @@
+{
+  "migration": "250_openai_cache_write_ttl.sql",
+  "phase": "expand",
+  "reason": "Add zero-default token counters on usage_logs and optional 12h prices across channel pricing tables. Existing prices remain the fallback.",
+  "risk": "Several exclusive DDL locks can stall live usage inserts. Long-running queries on usage_logs may block the migration.",
+  "mitigation": "Check for long transactions, require a short lock timeout and apply during low traffic. Verify old rows read zero for both counters and null for new prices before enabling new rates. Retain columns on rollback.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

@@ -1,0 +1,8 @@
+{
+  "migration": "251_group_force_openai_ultrafast.sql",
+  "phase": "expand",
+  "reason": "Add an opt-in group override for the OpenAI ultrafast service tier. The default preserves existing routing.",
+  "risk": "ALTER briefly locks groups. Enabling the override can affect cost and tier selection.",
+  "mitigation": "Apply off peak and verify existing groups default to false. Turn off the override before reverting the application.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

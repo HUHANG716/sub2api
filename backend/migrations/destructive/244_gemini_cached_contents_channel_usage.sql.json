@@ -1,0 +1,8 @@
+{
+  "migration": "244_gemini_cached_contents_channel_usage.sql",
+  "phase": "expand",
+  "reason": "Add a JSON snapshot of the channel pricing context to the cache bindings created by 243.",
+  "risk": "ALTER takes an exclusive lock on gemini_cached_contents.",
+  "mitigation": "Apply after creating the cache table and before opening cache traffic. Existing bindings use the empty snapshot fallback. Keep the column on rollback.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

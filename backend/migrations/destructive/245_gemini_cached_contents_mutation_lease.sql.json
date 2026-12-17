@@ -1,0 +1,8 @@
+{
+  "migration": "245_gemini_cached_contents_mutation_lease.sql",
+  "phase": "expand",
+  "reason": "Add nullable mutation lease fields and an index limited to pending leases.",
+  "risk": "The partial index blocks writes while building and a lease in progress requires recovery.",
+  "mitigation": "Run after 243 and 244, before accepting cache traffic. Check for pending operations and let recovery finish before rolling back.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

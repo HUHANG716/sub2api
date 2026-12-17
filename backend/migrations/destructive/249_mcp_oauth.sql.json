@@ -1,0 +1,8 @@
+{
+  "migration": "249_mcp_oauth.sql",
+  "phase": "expand",
+  "reason": "Create grant, code and hashed credential tables with lookup and expiry indexes.",
+  "risk": "Index creation may block writes on a partially installed schema. Foreign keys also lock the referenced tables.",
+  "mitigation": "Install before enabling MCP OAuth. Confirm indexes and foreign keys are valid, keep the feature disabled on rollback and preserve revocation records.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}
