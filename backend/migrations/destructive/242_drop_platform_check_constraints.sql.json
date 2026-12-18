@@ -1,0 +1,9 @@
+{
+  "migration": "242_drop_platform_check_constraints.sql",
+  "phase": "cleanup",
+  "safe_after_commit": "db779383068af0ce1392e4d94a3abe8973f40be9",
+  "reason": "The 0.2.14 API validates quota platforms and route targets. Dropping only their two CHECK constraints preserves existing rows and all values allowed by migration 241. The new platform catalog will validate future writes.",
+  "risk": "The two ALTER TABLE operations require exclusive locks. Until all writers validate platform IDs, direct SQL can introduce unsupported values.",
+  "mitigation": "Verify restorable backups of user_platform_quotas and composite_model_routes before rollout. Restrict writes to the validated API, delay new platforms until cutover and check for unknown values before restoring the 241 constraints. The transaction fails on a 1s lock or 5s statement timeout.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

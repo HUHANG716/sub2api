@@ -1,0 +1,9 @@
+{
+  "migration": "243_ollama_cloud_channel_monitor_provider.sql",
+  "phase": "cleanup",
+  "safe_after_commit": "db779383068af0ce1392e4d94a3abe8973f40be9",
+  "reason": "Extend the ten provider values accepted by migration 238 with ollama_cloud for both channel monitor tables. Neither platform table is referenced. No rows or columns are removed.",
+  "risk": "Replacing validated checks scans both tables under exclusive locks. The previous application cannot probe the new provider.",
+  "mitigation": "Verify restorable backups of channel_monitors and channel_monitor_request_templates. Keep ollama_cloud disabled until cutover. On rollback, remove or convert new provider configurations before restoring the 238 checks. The transaction fails on a 1s lock or 5s statement timeout.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}
