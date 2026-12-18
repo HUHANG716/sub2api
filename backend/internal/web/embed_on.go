@@ -213,8 +213,9 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context) {
 	if useBaseCache {
 		cached := s.cache.Get()
 		if cached != nil {
-			// Check If-None-Match for 304 response
-			if match := c.GetHeader("If-None-Match"); match == cached.ETag {
+			// A per-request nonce must match the new CSP header, even on an ETag hit.
+			if match := c.GetHeader("If-None-Match"); nonce == "" && match == cached.ETag {
+				applyHTMLNoCacheHeaders(c.Writer.Header())
 				c.Status(http.StatusNotModified)
 				c.Abort()
 				return
@@ -224,7 +225,7 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context) {
 			content := replaceNoncePlaceholder(cached.Content, nonce)
 
 			c.Header("ETag", cached.ETag)
-			c.Header("Cache-Control", "no-cache") // Must revalidate
+			applyHTMLNoCacheHeaders(c.Writer.Header())
 			c.Data(http.StatusOK, "text/html; charset=utf-8", content)
 			c.Abort()
 			return
@@ -242,6 +243,7 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context) {
 			return
 		}
 		// Fallback: serve without injection
+		applyHTMLNoCacheHeaders(c.Writer.Header())
 		c.Data(http.StatusOK, "text/html; charset=utf-8", baseHTML)
 		c.Abort()
 		return
@@ -254,6 +256,7 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context) {
 			return
 		}
 		// Fallback: serve without injection
+		applyHTMLNoCacheHeaders(c.Writer.Header())
 		c.Data(http.StatusOK, "text/html; charset=utf-8", baseHTML)
 		c.Abort()
 		return
@@ -272,7 +275,7 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context) {
 			c.Header("ETag", cached.ETag)
 		}
 	}
-	c.Header("Cache-Control", "no-cache")
+	applyHTMLNoCacheHeaders(c.Writer.Header())
 	c.Data(http.StatusOK, "text/html; charset=utf-8", content)
 	c.Abort()
 }
@@ -280,7 +283,7 @@ func (s *FrontendServer) serveIndexHTML(c *gin.Context) {
 func (s *FrontendServer) serveIndexHTMLWithFallbackConfig(c *gin.Context, baseHTML []byte, nonce string) {
 	rendered := s.injectSettingsInto(baseHTML, []byte(`{}`))
 	content := replaceNoncePlaceholder(rendered, nonce)
-	c.Header("Cache-Control", "no-cache")
+	applyHTMLNoCacheHeaders(c.Writer.Header())
 	c.Data(http.StatusOK, "text/html; charset=utf-8", content)
 	c.Abort()
 }

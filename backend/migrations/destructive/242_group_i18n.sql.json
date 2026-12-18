@@ -1,0 +1,8 @@
+{
+  "migration": "242_group_i18n.sql",
+  "phase": "expand",
+  "reason": "Add optional per-locale group text with an empty JSON object as the default. Old clients use name and description.",
+  "risk": "The ALTER takes a table lock on groups.",
+  "mitigation": "Apply during low write traffic with a short lock timeout. Verify existing names still render with an empty map. Leave the column in place on rollback.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

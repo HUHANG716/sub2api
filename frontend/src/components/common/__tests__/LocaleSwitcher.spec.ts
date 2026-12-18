@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import LocaleSwitcher from '../LocaleSwitcher.vue'
 
 const localeState = vi.hoisted(() => ({ value: 'en' }))
@@ -32,7 +32,19 @@ vi.mock('@/i18n', () => ({
   setLocale: (code: string) => setLocaleMock(code)
 }))
 
+const reload = vi.fn()
+
 describe('LocaleSwitcher', () => {
+  beforeEach(() => {
+    setLocaleMock.mockReset().mockResolvedValue(undefined)
+    reload.mockReset()
+    vi.stubGlobal('location', { ...window.location, reload })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('renders a compact accessible trigger and locale menu', async () => {
     const wrapper = mount(LocaleSwitcher, {
       global: {
@@ -60,7 +72,6 @@ describe('LocaleSwitcher', () => {
   })
 
   it('selects a locale and delegates persistence to i18n', async () => {
-    setLocaleMock.mockResolvedValue(undefined)
     const wrapper = mount(LocaleSwitcher, {
       global: {
         stubs: {
@@ -72,7 +83,19 @@ describe('LocaleSwitcher', () => {
     await wrapper.get('[data-testid="locale-switcher-trigger"]').trigger('click')
     await wrapper.get('[data-testid="locale-option-zh"]').trigger('click')
 
+    await flushPromises()
     expect(setLocaleMock).toHaveBeenCalledWith('zh')
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(setLocaleMock.mock.invocationCallOrder[0]).toBeLessThan(reload.mock.invocationCallOrder[0])
+  })
+
+  it('does not reload when the current language is chosen again', async () => {
+    const wrapper = mount(LocaleSwitcher, { global: { stubs: { Icon: true } } })
+    await wrapper.get('[data-testid="locale-switcher-trigger"]').trigger('click')
+    await wrapper.get('[data-testid="locale-option-en"]').trigger('click')
+    await flushPromises()
+    expect(setLocaleMock).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('can render as an icon-only neutral header control', () => {

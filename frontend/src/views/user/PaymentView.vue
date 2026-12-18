@@ -422,7 +422,7 @@ import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
 import { extractApiErrorMessage, extractI18nErrorMessage } from '@/utils/apiError'
 import { isMobileDevice } from '@/utils/device'
 import type { SubscriptionPlan, CheckoutInfoResponse, CreateOrderResult, OrderType } from '@/types/payment'
-import { formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus } from '@/utils/rechargeBonus'
+import { formatBalanceRechargeMultiplier, formatRechargeBonusNumber, normalizeRechargeBonusMode, normalizeRechargeBonusTiers, quoteRechargeBonus } from '@/utils/rechargeBonus'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import AmountInput from '@/components/payment/AmountInput.vue'
 import PaymentMethodSelector from '@/components/payment/PaymentMethodSelector.vue'
@@ -809,7 +809,7 @@ const creditCompositionText = computed(() => {
 })
 const rechargeRateText = computed(() => t('payment.rechargeRatePreview', {
   currency: selectedCurrency.value,
-  usd: balanceRechargeMultiplier.value.toFixed(2),
+  usd: formatBalanceRechargeMultiplier(balanceRechargeMultiplier.value),
 }))
 const hasRechargeBonusCampaign = computed(() => {
   return balanceRechargeMultiplier.value !== 1 || rechargeBonusTiers.value.length > 0 || (checkout.value.balance_recharge_bonus_tiers || []).length > 0
@@ -1273,7 +1273,6 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
         path: '/payment/stripe',
         query: {
           order_id: String(result.order_id),
-          client_secret: result.client_secret,
           method: stripeMethod || undefined,
           resume_token: result.resume_token || undefined,
         },
@@ -1504,7 +1503,6 @@ async function attemptMobileQrFallback(err: unknown, context: MobileQrFallbackCo
         path: '/payment/stripe',
         query: {
           order_id: String(result.order_id),
-          client_secret: result.client_secret,
           method: stripeMethod,
           resume_token: result.resume_token || undefined,
         },

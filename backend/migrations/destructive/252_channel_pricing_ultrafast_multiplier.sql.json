@@ -1,0 +1,8 @@
+{
+  "migration": "252_channel_pricing_ultrafast_multiplier.sql",
+  "phase": "expand",
+  "reason": "Add a nullable ultrafast rate multiplier and a positive-value constraint. A null uses model defaults.",
+  "risk": "Constraint validation scans channel_model_pricing while holding a table lock.",
+  "mitigation": "Check for invalid values on partial installs and apply at low traffic with a bounded lock wait. Verify positive and null rates work. Leave the nullable field in place on rollback.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

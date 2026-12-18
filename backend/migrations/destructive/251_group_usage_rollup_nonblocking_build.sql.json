@@ -1,0 +1,8 @@
+{
+  "migration": "251_group_usage_rollup_nonblocking_build.sql",
+  "phase": "expand",
+  "reason": "Record retention and rebuild boundaries on the rollup state row and replace invalidation functions to track concurrent changes during rebuilds.",
+  "risk": "An in-flight rebuild can contend on the state row. The replacement functions affect usage log writes and invalidation timing.",
+  "mitigation": "Pause rebuilds and drain current jobs before applying under the migration lock timeout. Verify new and late records invalidate the expected dates. Keep the old function definitions available and rebuild affected days after rollback.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

@@ -1,0 +1,8 @@
+{
+  "migration": "243_gemini_cached_contents.sql",
+  "phase": "expand",
+  "reason": "Create a separate cache binding table with unique public IDs and indexes for active keys and accounts.",
+  "risk": "Non-concurrent indexes can delay writers if a partially provisioned table already has traffic.",
+  "mitigation": "Create and verify the indexes before enabling cache operations. Check for duplicate IDs if retrying a partial install. Retain bindings until remote cache expiry on rollback.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

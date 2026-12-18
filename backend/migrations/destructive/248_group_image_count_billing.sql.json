@@ -1,0 +1,8 @@
+{
+  "migration": "248_group_image_count_billing.sql",
+  "phase": "expand",
+  "reason": "Add a per-group opt-in to billing by image count. Existing rows default to false.",
+  "risk": "ALTER takes an exclusive lock on groups. Enabling this setting changes pricing behavior.",
+  "mitigation": "Schedule at low traffic and verify the default before enabling it for selected groups. Disable it before code rollback and retain the column.",
+  "approved_by": "Codex automated compatibility review for the upstream sync PR, 2026-12-17 (no deployment approval)"
+}

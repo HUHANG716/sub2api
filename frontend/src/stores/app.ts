@@ -383,6 +383,7 @@ export const useAppStore = defineStore('app', () => {
         image_playground_responses_group_id: 0,
         global_discount: null,
         allow_user_view_error_requests: false,
+        mcp_enabled: false,
       })
     }
 
