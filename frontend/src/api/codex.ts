@@ -4,7 +4,7 @@ export interface CodexModelsManifestResult {
   responseBytes: number
 }
 
-function normalizeCodexBaseUrl(baseUrl: string): string {
+export function normalizeCodexBaseUrl(baseUrl: string): string {
   const fallback = typeof window !== 'undefined' ? window.location.origin : ''
   const value = (baseUrl || fallback).trim().replace(/\/+$/, '')
   if (!value) return '/v1'

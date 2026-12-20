@@ -43,6 +43,8 @@ vi.mock('@/composables/useClipboard', () => ({
 
 describe('DocsView', () => {
   beforeEach(() => {
+    appState.cachedPublicSettings.api_base_url = 'https://code.hahacode.work'
+    appState.apiBaseUrl = 'https://code.hahacode.work'
     appState.fetchPublicSettings.mockClear()
     copyToClipboard.mockClear()
   })
@@ -454,16 +456,38 @@ describe('DocsView', () => {
     vi.unstubAllGlobals()
   })
 
-  it('uses the same Codex and Gemini fields as the product use-key modal', async () => {
+  it.each([
+    ['codex', 'https://tenant.example.dev/api'],
+    ['codex-ws', 'https://tenant.example.dev/api/v1/']
+  ])('renders copyable %s configuration with a single v1 prefix', async (tool, baseUrl) => {
+    appState.cachedPublicSettings.api_base_url = baseUrl
+    const wrapper = mount(DocsView, {
+      global: { stubs: { RouterLink: true, Icon: true } }
+    })
+    await wrapper.get(`[data-testid="docs-tool-option-${tool}"]`).trigger('click')
+    await wrapper.get('[data-testid="docs-api-key-input"]').setValue('test-key')
+    const [config, auth] = wrapper.findAll('.docs-code code').map(block => block.text())
+    expect(config).toContain(`model = "${OPENAI_CC_SWITCH_CODEX_MODEL}"`)
+    expect(config).toContain(`review_model = "${OPENAI_CC_SWITCH_CODEX_MODEL}"`)
+    expect(config).toContain('base_url = "https://tenant.example.dev/api/v1"')
+    expect(config).toContain('model_catalog_url = "https://tenant.example.dev/api/v1/models"')
+    expect(config).toContain('[sandbox_workspace_write]\nnetwork_access = true')
+    expect(config).toContain('requires_openai_auth = true')
+    expect(config).not.toContain('model_reasoning_effort = "xhigh"')
+    expect(config.includes('supports_websockets = true')).toBe(tool === 'codex-ws')
+    expect(config.includes('responses_websockets_v2 = true')).toBe(tool === 'codex-ws')
+    expect(JSON.parse(auth)).toEqual({ OPENAI_API_KEY: 'test-key' })
+  })
+
+  it('uses the same Codex and Gemini fields as the product use-key modal', () => {
     const docsSource = readFileSync(docsViewSourcePath, 'utf8')
     const useKeyModalSource = readFileSync(path.resolve(process.cwd(), 'src/components/keys/UseKeyModal.vue'), 'utf8')
     const ccswitchImportSource = readFileSync(ccswitchImportSourcePath, 'utf8')
 
     for (const token of [
-      'model_reasoning_effort',
-      'model = "',
-      'review_model = "',
-      'disable_response_storage = true',
+      'web_search = "live"',
+      'api_key_model_discovery = true',
+      'goals = true',
       'wire_api = "responses"',
       'supports_websockets = true',
       'responses_websockets_v2 = true',
@@ -478,9 +502,12 @@ describe('DocsView', () => {
     expect(docsSource).not.toContain('model = "gpt-5.4"')
     expect(docsSource).not.toContain('review_model = "gpt-5.4"')
     expect(docsSource).not.toContain('"model":"gpt-5.4"')
-    expect(OPENAI_CC_SWITCH_CODEX_MODEL).toBe('gpt-5.5')
+    expect(useKeyModalSource).toContain(`selectCodexCatalogModel('${OPENAI_CC_SWITCH_CODEX_MODEL}')`)
 
     for (const token of [
+      'disable_response_storage',
+      'windows_wsl_setup_acknowledged',
+      'network_access = "enabled"',
       'model_context_window = 1000000',
       'model_auto_compact_token_limit = 900000'
     ]) {
@@ -491,7 +518,6 @@ describe('DocsView', () => {
     for (const token of [
       'buildCcSwitchImportDeeplink',
       'OPENAI_CC_SWITCH_CODEX_MODEL',
-      "OPENAI_CC_SWITCH_CODEX_MODEL = 'gpt-5.5'",
       'ccswitch://v1/import',
       'usageAutoInterval'
     ]) {

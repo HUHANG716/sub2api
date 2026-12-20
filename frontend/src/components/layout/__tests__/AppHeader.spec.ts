@@ -140,7 +140,7 @@ describe('AppHeader discount campaign', () => {
 
     const wrapper = mountHeader()
 
-    expect(wrapper.get('.header-discount-campaign').text()).toContain('usage.discountActive')
+    expect(wrapper.get('.header-discount-campaign').text()).toBe('全局折扣进行中')
   })
 
   it('hides the campaign copy when the discount is inactive', () => {
@@ -302,7 +302,7 @@ describe('AppHeader discount campaign', () => {
     await flushPromises()
 
     expect(fetchPublicSettingsSpy).toHaveBeenCalledTimes(2)
-    expect(wrapper.get('.header-discount-campaign').text()).toContain('usage.discountActive')
+    expect(wrapper.get('.header-discount-campaign').text()).toBe('全局折扣进行中')
   })
 
   it('hides the campaign copy when no activity name is available', () => {

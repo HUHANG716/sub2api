@@ -281,7 +281,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { buildCodexModelCatalogUrl, normalizeCodexBaseUrl } from '@/api/codex'
 import { useAppStore } from '@/stores'
+import { OPENAI_CC_SWITCH_CODEX_MODEL } from '@/utils/ccswitchImport'
 import { useClipboard } from '@/composables/useClipboard'
 import Icon from '@/components/icons/Icon.vue'
 
@@ -353,7 +355,7 @@ const apiBaseUrl = computed(() => {
   return ''
 })
 
-const v1BaseUrl = computed(() => `${apiBaseUrl.value}/v1`)
+const v1BaseUrl = computed(() => normalizeCodexBaseUrl(apiBaseUrl.value))
 const geminiBaseUrl = computed(() => `${apiBaseUrl.value}/v1beta`)
 const effectiveApiKey = computed(() => apiKeyInput.value.trim() || '你的 API Key')
 
@@ -441,8 +443,8 @@ const toolConfigs = computed<DocsToolConfig[]>(() => [
     summary: 'Responses 配置',
     group: 'codex',
     icon: { kind: 'brand', src: brandIcons.codex },
-    files: generateOpenAIFiles(apiBaseUrl.value, effectiveApiKey.value, activeShell.value, false),
-    note: '这组字段来自产品“使用密钥”弹窗，默认关闭 response storage，并启用 Responses wire API。'
+    files: generateOpenAIFiles(v1BaseUrl.value, effectiveApiKey.value, activeShell.value, false),
+    note: '此示例使用 Responses API 和 auth.json 鉴权。请根据密钥所属分组选择可用模型。'
   },
   {
     id: 'codex-ws',
@@ -452,7 +454,7 @@ const toolConfigs = computed<DocsToolConfig[]>(() => [
     group: 'codex',
     icon: { kind: 'brand', src: brandIcons.codex },
     badge: 'WS',
-    files: generateOpenAIFiles(apiBaseUrl.value, effectiveApiKey.value, activeShell.value, true),
+    files: generateOpenAIFiles(v1BaseUrl.value, effectiveApiKey.value, activeShell.value, true),
     note: '仅在你的账号和通道支持 WebSocket v2 时使用；不确定时优先选择普通 Codex。'
   },
   {
@@ -477,7 +479,7 @@ const toolConfigs = computed<DocsToolConfig[]>(() => [
       content: `curl ${v1BaseUrl.value}/chat/completions \\
   -H "Authorization: Bearer 你的 API Key" \\
   -H "Content-Type: application/json" \\
-  -d '{"model":"gpt-5.5","messages":[{"role":"user","content":"hello"}]}'`
+  -d '{"model":"${OPENAI_CC_SWITCH_CODEX_MODEL}","messages":[{"role":"user","content":"hello"}]}'`
     }],
     note: '如果工具要求 Base URL 填到 /v1，就使用上方 API 入口加 /v1。'
   }
@@ -585,36 +587,32 @@ export GEMINI_MODEL="${model}"  # 默认模型，可按可用渠道调整`
 
 function generateOpenAIFiles(baseUrl: string, apiKey: string, shell: ShellId, websocket: boolean): DocsFileConfig[] {
   const configDir = shell === 'windows' ? '%userprofile%\\.codex' : '~/.codex'
-  const websocketConfig = websocket
-    ? `supports_websockets = true
-requires_openai_auth = true
-
-[features]
-responses_websockets_v2 = true`
-    : 'requires_openai_auth = true'
 
   return [
     {
       path: `${configDir}/config.toml`,
       content: `model_provider = "OpenAI"
-model = "gpt-5.5"
-review_model = "gpt-5.5"
-model_reasoning_effort = "xhigh"
-disable_response_storage = true
-network_access = "enabled"
-windows_wsl_setup_acknowledged = true
+model = "${OPENAI_CC_SWITCH_CODEX_MODEL}"
+review_model = "${OPENAI_CC_SWITCH_CODEX_MODEL}"
+web_search = "live"
+
+[sandbox_workspace_write]
+network_access = true
 
 [model_providers.OpenAI]
 name = "OpenAI"
-base_url = "${baseUrl}"
+base_url = ${JSON.stringify(baseUrl)}
+model_catalog_url = ${JSON.stringify(buildCodexModelCatalogUrl(baseUrl))}
 wire_api = "responses"
-${websocketConfig}`
+${websocket ? 'supports_websockets = true\n' : ''}requires_openai_auth = true
+
+[features]
+api_key_model_discovery = true
+${websocket ? 'responses_websockets_v2 = true\n' : ''}goals = true`
     },
     {
       path: `${configDir}/auth.json`,
-      content: `{
-  "OPENAI_API_KEY": "${apiKey}"
-}`
+      content: JSON.stringify({ OPENAI_API_KEY: apiKey }, null, 2)
     }
   ]
 }
