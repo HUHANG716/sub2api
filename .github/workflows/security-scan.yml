@@ -48,8 +48,9 @@ jobs:
   backend-security:
     needs: changes
     if: ${{ github.event_name == 'schedule' || needs.changes.outputs.backend == 'true' }}
-    runs-on: ${{ github.repository == 'HUHANG716/sub2api' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","sub2api-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 360 # Includes waiting for shared Linux CI capacity.
+    # Whole-program analysis exceeds the shared runner's memory limit.
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v6
       - name: Set up Go
@@ -63,6 +64,8 @@ jobs:
           go version | grep -q 'go1.27.5'
       - name: Run govulncheck
         working-directory: backend
+        env:
+          GOMEMLIMIT: 9GiB
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
           govulncheck ./...
