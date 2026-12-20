@@ -48,7 +48,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       ci: ${{ steps.filter.outputs.ci }}
       frontend: ${{ steps.filter.outputs.frontend }}
-      hosted_image_build: ${{ steps.storage.outputs.hosted_image_build }}
+      build_runner: ${{ steps.storage.outputs.build_runner || '["ubuntu-latest"]' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -88,16 +88,17 @@ jobs:
               - '.github/workflows/deploy-dev.yml'
               - '.github/workflows/deploy-main.yml'
 
-      - name: Check space for the Docker build
+      - name: Check space for Go and Docker jobs
         id: storage
-        if: ${{ runner.environment == 'self-hosted' && github.event_name != 'pull_request' }}
+        if: ${{ runner.environment == 'self-hosted' }}
         run: |
-          # Tests and BuildKit share the runner disk. Reserve 4 GiB for tests
-          # and 6 GiB for the image build before starting either job.
+          # Go caches, PostgreSQL/Redis test containers and BuildKit share one
+          # disk. Keep 4 GiB for tests and 6 GiB for the image build.
           available_kib=$(df -Pk "$GITHUB_WORKSPACE" | awk 'END {print $4}')
-          if (( available_kib < 10 * 1024 * 1024 )); then
-            echo "Only ${available_kib} KiB free. Using GitHub-hosted storage for Docker."
-            echo "hosted_image_build=true" >> "$GITHUB_OUTPUT"
+          if (( available_kib >= 10 * 1024 * 1024 )); then
+            echo 'build_runner=["self-hosted","Linux","X64","sub2api-linux"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "Only ${available_kib} KiB free. Using GitHub-hosted storage for Go and Docker."
           fi
 
   deploy-plan-tests:
@@ -138,7 +139,7 @@ jobs:
     name: Backend
     needs: changes
     if: ${{ needs.changes.outputs.backend == 'true' || (github.event_name == 'workflow_dispatch' && inputs.force_backend_image) }}
-    runs-on: ${{ github.repository == 'HUHANG716/sub2api' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","sub2api-linux"]') || 'ubuntu-latest' }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.build_runner) }}
     timeout-minutes: 360 # Includes waiting for shared Linux CI capacity.
     steps:
       - name: Checkout
@@ -219,7 +220,7 @@ jobs:
     name: Go Lint
     needs: changes
     if: ${{ needs.changes.outputs.backend == 'true' || (github.event_name == 'workflow_dispatch' && inputs.force_backend_image) }}
-    runs-on: ${{ github.repository == 'HUHANG716/sub2api' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","Linux","X64","sub2api-linux"]') || 'ubuntu-latest' }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.build_runner) }}
     timeout-minutes: 360 # Includes waiting for shared Linux CI capacity.
     steps:
       - name: Checkout
@@ -251,7 +252,7 @@ jobs:
       - golangci-lint
       - migration-safety
     if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main') && (needs.changes.outputs.backend == 'true' || inputs.force_backend_image) && needs.backend.result == 'success' && needs.golangci-lint.result == 'success' && (needs.migration-safety.result == 'success' || needs.migration-safety.result == 'skipped') }}
-    runs-on: ${{ github.repository == 'HUHANG716/sub2api' && needs.changes.outputs.hosted_image_build != 'true' && fromJSON('["self-hosted","Linux","X64","sub2api-linux"]') || 'ubuntu-latest' }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.build_runner) }}
     timeout-minutes: 360 # Includes waiting for shared Linux CI capacity.
     steps:
       - name: Checkout
